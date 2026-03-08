@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE files
+.vscode
+.idea
+*.iml
+
+# Maven target (compiled classes - không cần, Docker sẽ tự build lại)
+target/
+
+# Log files
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Markdown & Docs
+*.md
+HELP.md
+
+# Docker files chính nó (không cần copy vào container)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Agent files
+.agent/

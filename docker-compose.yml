@@ -1,0 +1,89 @@
+version: "3.8"
+
+services:
+  # =====================================================================
+  # PostgreSQL Database
+  # =====================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: practicsejava-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: test_practicse_java
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-123456}
+    ports:
+      - "5433:5432" # 5433 = port ngoài máy thật, 5432 = port bên trong container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USERNAME:-postgres} -d test_practicse_java",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =====================================================================
+  # Spring Boot Application
+  # =====================================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: practicsejava-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  # =====================================================================
+  # Redis
+  # =====================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: practicsejava-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  # RedisInsight - Giao diện web để xem dữ liệu Redis trực quan
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: practicsejava-redisinsight
+    restart: unless-stopped
+    ports:
+      - "5540:5540"
+    networks:
+      - app-network
+    depends_on:
+      redis:
+        condition: service_healthy
+# =====================================================================
+# Volumes & Networks
+# =====================================================================
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
